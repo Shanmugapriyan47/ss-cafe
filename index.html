@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>SS Cafe – Smart College Canteen</title>
+<meta name="description" content="SS Cafe smart college canteen ordering app. Students pick South Indian foods, place an order, get a ticket with QR code and token number, and see when the order is ready. Admin portal manages orders and scans QR codes. Colourful food-ordering app, similar to a canteen token system.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--bg:#fff8ec;--card:#fff;--tx:#2b1a0e;--mu:#7a6552;--o:#ff6b1a;--g:#1f9d55;--y:#ffc233;--r:#e63946;--bd:#f0dcc0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d130b;--card:#2c1d12;--tx:#fff2e0;--mu:#c7a98a;--bd:#4a3220;color-scheme:dark}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:linear-gradient(120deg,#ff6b1a,#ffc233 55%,#1f9d55);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header h1{margin:0;font-size:1.3rem;text-shadow:0 1px 3px #0005}header small{opacity:.95}
+.sw button{border:2px solid #fff;background:#fff3;color:#fff;border-radius:20px;padding:6px 14px;font-weight:700;cursor:pointer}.sw button.on{background:#fff;color:var(--o)}
+main{max-width:980px;margin:auto;padding:12px}
+.tabs{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}
+.tabs button,.chip{border:2px solid var(--bd);background:var(--card);color:var(--tx);border-radius:22px;padding:8px 14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.tabs button.on,.chip.on{background:var(--o);border-color:var(--o);color:#fff}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.item{background:var(--card);border:2px solid var(--bd);border-radius:18px;padding:12px;text-align:center}
+.item .e{font-size:2.6rem}.item b{display:block;margin:4px 0}.pr{color:var(--g);font-weight:800}
+.add{margin-top:8px;width:100%;border:0;border-radius:12px;padding:8px;background:var(--g);color:#fff;font-weight:700;cursor:pointer}
+.qty{display:flex;align-items:center;justify-content:space-between;margin-top:8px}.qty button{width:34px;height:34px;border:0;border-radius:50%;background:var(--o);color:#fff;font-size:1.2rem;cursor:pointer}
+.box{background:var(--card);border:2px solid var(--bd);border-radius:18px;padding:14px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--bd)}
+input{width:100%;padding:11px;border-radius:12px;border:2px solid var(--bd);background:var(--bg);color:var(--tx);font-size:1rem;margin:6px 0}
+.big{width:100%;border:0;border-radius:14px;padding:13px;background:linear-gradient(90deg,var(--o),var(--r));color:#fff;font-weight:800;font-size:1.05rem;cursor:pointer}
+.tk{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-left:8px solid var(--y)}
+.tk.preparing{border-color:var(--o)}.tk.ready{border-color:var(--g)}.tk.done{border-color:#999;opacity:.7}
+.tok{font-size:1.8rem;font-weight:900;color:var(--o)}
+.st{display:inline-block;padding:3px 12px;border-radius:12px;color:#fff;font-weight:700;font-size:.85rem;background:var(--y);color:#000}
+.st.preparing{background:var(--o);color:#fff}.st.ready{background:var(--g);color:#fff}.st.done{background:#888;color:#fff}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.btns button{border:0;border-radius:10px;padding:9px 12px;font-weight:700;color:#fff;cursor:pointer}
+.mu{color:var(--mu);font-size:.9rem}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--g);color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;display:none;z-index:9;max-width:90%;text-align:center}
+#cam{display:none;width:100%;max-height:300px;border-radius:14px;margin-bottom:10px;background:#000}
+</style></head><body>
+<header><div><h1>🍛 SS Cafe</h1><small>Smart College Canteen – order panna, queue la nikka venaam!</small></div>
+<div class="sw"><button id="bs" onclick="setRole('student')">🎓 Student</button> <button id="ba" onclick="setRole('admin')">🧑‍🍳 Admin</button></div></header>
+<main><video id="cam" playsinline muted></video><div id="app"></div></main><div id="toast"></div>
+<script>
+const M=[
+["Idli (2 pcs)","🍚",20,"Tiffin"],["Mini Idli Sambar","🥣",35,"Tiffin"],["Ghee Podi Idli","🍚",40,"Tiffin"],["Plain Dosa","🥞",30,"Tiffin"],["Masala Dosa","🌯",50,"Tiffin"],["Ghee Roast","🥞",60,"Tiffin"],["Onion Uthappam","🥞",45,"Tiffin"],["Pongal","🍲",40,"Tiffin"],["Medu Vada (2)","🍩",25,"Tiffin"],["Poori Masala","🫓",45,"Tiffin"],["Parotta (2) Salna","🫓",50,"Tiffin"],["Idiyappam (3)","🍜",35,"Tiffin"],
+["Meals (Full)","🍱",80,"Meals"],["Curd Rice","🍚",40,"Meals"],["Sambar Rice","🍛",45,"Meals"],["Lemon Rice","🍋",40,"Meals"],["Tamarind Rice","🍚",40,"Meals"],["Tomato Rice","🍅",40,"Meals"],["Veg Biryani","🍛",70,"Meals"],["Chicken Biryani","🍗",110,"Meals"],["Egg Fried Rice","🍳",70,"Meals"],["Veg Fried Rice","🍚",60,"Meals"],["Chapati Kurma (2)","🫓",50,"Meals"],
+["Samosa","🔺",15,"Snacks"],["Medhu Pakoda","🧆",20,"Snacks"],["Onion Bajji (4)","🧅",25,"Snacks"],["Mirchi Bajji (3)","🌶️",25,"Snacks"],["Veg Puff","🥐",20,"Snacks"],["Sundal","🫘",20,"Snacks"],["Bread Omelette","🍞",35,"Snacks"],["Veg Sandwich","🥪",40,"Snacks"],["Egg Puff","🥚",25,"Snacks"],
+["Filter Coffee","☕",15,"Drinks"],["Tea","🍵",10,"Drinks"],["Badam Milk","🥛",25,"Drinks"],["Boost","🥤",20,"Drinks"],["Lemon Juice","🍹",20,"Drinks"],["Nannari Sarbath","🧃",25,"Drinks"],["Buttermilk","🥛",15,"Drinks"],["Rose Milk","🌹",25,"Drinks"],
+["Gulab Jamun (2)","🍮",30,"Sweets"],["Kesari","🍧",25,"Sweets"],["Payasam","🥣",30,"Sweets"],["Ice Cream","🍨",30,"Sweets"]
+].map((m,i)=>({id:i,n:m[0],e:m[1],p:m[2],c:m[3]}));
+const CATS=["All",...new Set(M.map(m=>m.c))];
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let cart=ld('ss_cart',{}),mine=ld('ss_mine',[]),orders=[],role='student',tab='menu',cat='All',atab='new',admin=false,nm=ld('ss_nm',''),ph=ld('ss_ph',''),db=null,seen={};
+const $=id=>document.getElementById(id);
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',5000);try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();o.stop(a.currentTime+.25)}catch(e){}}
+let PIN='';
+const api=async(u,o)=>(await fetch(u,o)).json();
+const J=(b)=>({method:'POST',headers:{'Content-Type':'application/json','x-pin':PIN},body:JSON.stringify(b)});
+async function poll(){try{const r=await api(role=='admin'&&admin?'/api/orders/all':'/api/orders?ids='+mine.join(','),{headers:{'x-pin':PIN}});if(Array.isArray(r)){orders=r;upd()}}catch(e){}}
+setInterval(poll,3000);poll();
+function upd(){orders.filter(o=>mine.includes(o.id)).forEach(o=>{if(seen[o.id]&&seen[o.id]!=o.s&&o.s=='ready')toast('✅ Token '+o.id+' READY! SMS vanthuruchu – counter ku vaanga 🍽️');seen[o.id]=o.s});const a=document.activeElement;if(a&&a.tagName=='INPUT')return;render()}
+function setRole(r){role=r;render()}
+const cnt=()=>Object.values(cart).reduce((a,b)=>a+b,0);
+const tot=()=>Object.entries(cart).reduce((a,[i,q])=>a+M[i].p*q,0);
+function chg(i,d){cart[i]=(cart[i]||0)+d;if(cart[i]<=0)delete cart[i];sv('ss_cart',cart);render()}
+async function place(){nm=$('nm').value.trim();ph=$('ph').value.trim();sv('ss_nm',nm);sv('ss_ph',ph);
+if(!cnt())return toast('Cart empty!');if(!nm)return toast('Peru podunga');if(!/^\d{10}$/.test(ph))return toast('10 digit mobile number podunga');
+const r=await api('/api/orders',J({name:nm,phone:ph,items:Object.entries(cart).map(([i,q])=>({n:M[i].n,q,p:M[i].p}))}));
+if(r.error)return toast(r.error);mine.push(r.id);sv('ss_mine',mine);seen[r.id]='new';cart={};sv('ss_cart',cart);orders.push(r);tab='tix';render();toast('🎟️ Ticket ready! Token '+r.id)}
+async function setS(id,s){await api('/api/orders/'+id+'/status',J({s}));if(s=='ready')toast('📱 SMS student ku anupiyachu');await poll()}
+function verify(code){code=(code||$('vc')?.value||'').trim().toUpperCase();const o=orders.find(x=>x.id==code),r=$('vr');
+let m;if(!o)m='❌ Invalid ticket';else if(o.s=='done')m='⚠️ Already collected!';else if(o.s!='ready')m='⏳ Food innum ready aagala (status: '+o.s+')';else{setS(o.id,'done');m='✅ '+o.name+' – Food kodunga! ('+o.items.map(i=>i.q+'×'+i.n).join(', ')+')'}
+if(r)r.textContent=m;toast(m)}
+async function scan(){try{if(!('BarcodeDetector' in window))return toast('Idhu browser la camera scan illa – token type pannunga');const v=$('cam');const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=st;v.style.display='block';await v.play();const bd=new BarcodeDetector({formats:['qr_code']});const t=setInterval(async()=>{try{const r=await bd.detect(v);if(r[0]){clearInterval(t);st.getTracks().forEach(x=>x.stop());v.style.display='none';verify(r[0].rawValue)}}catch(e){}},400)}catch(e){toast('Camera open aagala')}}
+async function login(){PIN=$('pin').value;const r=await api('/api/login',J({pin:PIN}));if(r.ok){admin=true;poll();render()}else toast('Wrong PIN')}
+const items=o=>o.items.map(i=>i.q+'× '+esc(i.n)).join(', ');
+function student(){
+let h='<div class="tabs"><button class="'+(tab=='menu'?'on':'')+'" onclick="tab=\'menu\';render()">🍽️ Menu</button><button class="'+(tab=='cart'?'on':'')+'" onclick="tab=\'cart\';render()">🛒 Cart ('+cnt()+')</button><button class="'+(tab=='tix'?'on':'')+'" onclick="tab=\'tix\';render()">🎟️ My Tickets</button></div>';
+if(tab=='menu'){h+='<div class="chips">'+CATS.map(c=>'<button class="chip '+(c==cat?'on':'')+'" onclick="cat=\''+c+'\';render()">'+c+'</button>').join('')+'</div><div class="grid">'+M.filter(m=>cat=='All'||m.c==cat).map(m=>'<div class="item"><div class="e">'+m.e+'</div><b>'+m.n+'</b><span class="pr">₹'+m.p+'</span>'+(cart[m.id]?'<div class="qty"><button onclick="chg('+m.id+',-1)">−</button><b>'+cart[m.id]+'</b><button onclick="chg('+m.id+',1)">+</button></div>':'<button class="add" onclick="chg('+m.id+',1)">+ Add</button>')+'</div>').join('')+'</div>'}
+else if(tab=='cart'){h+='<div class="box"><h3>🛒 Un Cart</h3>'+(cnt()?Object.entries(cart).map(([i,q])=>'<div class="row"><span>'+M[i].e+' '+M[i].n+'<br><span class="mu">₹'+M[i].p+' × '+q+'</span></span><span class="qty" style="gap:8px"><button onclick="chg('+i+',-1)">−</button><b>'+q+'</b><button onclick="chg('+i+',1)">+</button></span></div>').join('')+'<h3>Total: ₹'+tot()+'</h3><input id="nm" placeholder="Un peru" value="'+esc(nm)+'"><input id="ph" type="tel" maxlength="10" placeholder="Mobile number (10 digit)" value="'+esc(ph)+'"><button class="big" onclick="place()">🎟️ Order & Get Ticket</button><p class="mu">Payment counter la, food vaangum bodhu.</p>':'<p class="mu">Cart empty. Menu la irundhu food add pannunga 😋 (Cart save aagum – page refresh pannaalum irukum)</p>')+'</div>'}
+else{const t=orders.filter(o=>mine.includes(o.id)).sort((a,b)=>b.t-a.t);h+=t.length?t.map(o=>'<div class="box tk '+o.s+'"><div class="qr" data-id="'+o.id+'"></div><div><div class="tok">'+o.id+'</div><span class="st '+o.s+'">'+({new:'⏳ Order received',preparing:'👨‍🍳 Cooking',ready:'✅ READY – collect pannunga',done:'Collected'})[o.s]+'</span><p>'+items(o)+'</p><b>₹'+o.total+'</b>'+(o.s=='ready'?'<p class="mu">📱 SMS: '+esc(o.phone)+'</p>':'')+'<p class="mu">Counter la indha QR kaattunga</p></div></div>').join(''):'<div class="box mu">Innum ticket illa. Order pannunga!</div>'}
+return h}
+function adminV(){
+if(!admin)return '<div class="box"><h3>🔐 Admin Login</h3><input id="pin" type="password" placeholder="PIN "><button class="big" onclick="login()">Login</button></div>';
+const f=a=>orders.filter(o=>a.includes(o.s)).sort((x,y)=>x.t-y.t);
+const L=atab=='new'?f(['new','preparing']):atab=='ready'?f(['ready']):f(['done']);
+let h='<div class="tabs">'+[['new','🆕 Active'],['ready','✅ Ready'],['done','📦 Done'],['scan','📷 Scan QR']].map(x=>'<button class="'+(atab==x[0]?'on':'')+'" onclick="atab=\''+x[0]+'\';render()">'+x[1]+'</button>').join('')+'</div>';
+if(atab=='scan')return h+'<div class="box"><h3>QR Verify</h3><button class="big" onclick="scan()">📷 Camera Scan</button><input id="vc" placeholder="Token type pannunga (e.g. SS01234)" style="text-transform:uppercase"><button class="big" onclick="verify()">Verify</button><h3 id="vr"></h3></div>';
+return h+(L.length?L.map(o=>'<div class="box tk '+o.s+'"><div><div class="tok">'+o.id+'</div><span class="st '+o.s+'">'+o.s+'</span></div><div style="flex:1"><b>'+esc(o.name)+'</b> · '+esc(o.phone)+'<p>'+items(o)+'</p><b>₹'+o.total+'</b><div class="btns">'+(o.s=='new'?'<button style="background:var(--o)" onclick="setS(\''+o.id+'\',\'preparing\')">👨‍🍳 Start Cooking</button>':'')+(o.s=='new'||o.s=='preparing'?'<button style="background:var(--g)" onclick="setS(\''+o.id+'\',\'ready\')">✅ Ready + SMS</button>':'')+(o.s=='ready'?'<button style="background:#555" onclick="setS(\''+o.id+'\',\'done\')">📦 Handed Over</button>':'')+'</div></div></div>').join(''):'<div class="box mu">Orders illa 🙂</div>')}
+function render(){$('bs').className=role=='student'?'on':'';$('ba').className=role=='admin'?'on':'';$('app').innerHTML=role=='student'?student():adminV();
+document.querySelectorAll('.qr').forEach(e=>{try{new QRCode(e,{text:e.dataset.id,width:120,height:120})}catch(x){}})}
+render();
+</script></body></html>
